@@ -1,0 +1,5 @@
+# Ignorar configurações locais
+.env
+
+# Ignorar arquivos de log e PIDs gerados pelo uso
+logs/

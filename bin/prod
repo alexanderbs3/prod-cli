@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+
+# 1. Bootstrapping (Inicialização do contexto)
+PROD_BASE_DIR="$HOME/prod"
+
+# Carrega dependências centrais
+source "$PROD_BASE_DIR/core/env_loader.sh"
+load_env "$PROD_BASE_DIR/.env"
+source "$PROD_BASE_DIR/core/logger.sh"
+
+# 2. Coleta e Validação Básica
+COMMAND=$1
+
+if [[ -z "$COMMAND" ]]; then
+    echo -e "Uso: \e[1mprod <comando>\e[0m"
+    echo "Comandos disponíveis (plugins instalados):"
+    # Lista dinamicamente os arquivos .sh na pasta plugins, removendo a extensão
+    ls -1 "$PROD_BASE_DIR/plugins" | sed 's/\.sh$//' | sed 's/^/  - /'
+    exit 1
+fi
+
+# 3. Sanitização de Segurança (Mitigação de Directory Traversal)
+if [[ ! "$COMMAND" =~ ^[a-z-]+$ ]]; then
+    log_error "Nome de comando inválido: $COMMAND"
+    exit 1
+fi
+
+PLUGIN_PATH="$PROD_BASE_DIR/plugins/${COMMAND}.sh"
+
+# 4. Dispatch (Delegação Isolada)
+if [[ -f "$PLUGIN_PATH" ]]; then
+    if [[ -x "$PLUGIN_PATH" ]]; then
+        # Repassa todos os parâmetros a partir do segundo (ex: prod backup --force)
+        "$PLUGIN_PATH" "${@:2}"
+    else
+        log_error "O plugin existe, mas não é executável. Execute: chmod +x $PLUGIN_PATH"
+        exit 1
+    fi
+else
+    log_error "Comando não reconhecido: $COMMAND"
+    exit 1
+fi
